@@ -1,0 +1,65 @@
+{#
+  © 2026 Valentina Ramos Muñoz y Sofía Valentina Valencia López. Todos los derechos reservados.
+  Universidad del Valle, Ingeniería Industrial, Palmira. Se prohíbe su reproducción, distribución o uso comercial sin autorización de las autoras.
+#}
+{# Números en formato colombiano: 1.234.567 y 12,5 #}
+{% macro numero(v) -%}{{ '{:,.0f}'.format(v or 0) | replace(',', '.') }}{%- endmacro %}
+{% macro decimal(v) -%}{{ '{:.1f}'.format(v or 0) | replace('.', ',') }}{%- endmacro %}
+{% macro dinero(v) -%}${{ numero(v) }}{%- endmacro %}
+
+{# Tarjeta de un vehículo: costos, carga y orden de visita #}
+{% macro vehiculo_card(vid, ruta, color, capacidad) %}
+{% set clientes = ruta.paradas | length - 2 %}
+{% set pct = (ruta.carga_total / capacidad * 100) | round | int if capacidad else 0 %}
+<div class="card vehiculo" style="--color: {{ color }}">
+  <div class="vehiculo-cab">
+    <div class="d-flex justify-content-between align-items-start gap-3">
+      <div>
+        <h3><i class="bi bi-truck-front-fill"></i>Vehículo {{ vid }} ({{ 'grande' if vid | int == 1 else 'pequeño' }})</h3>
+        <div class="text-muted small">{{ clientes }} {{ 'cliente' if clientes == 1 else 'clientes' }}</div>
+      </div>
+      <div class="text-end">
+        <div class="total">{{ dinero(ruta.costo_total) }}</div>
+        <div class="text-muted small">costo de la ruta</div>
+      </div>
+    </div>
+    <dl class="vehiculo-costos">
+      <div><dt>Distancia</dt><dd>{{ decimal(ruta.distancia_km) }} km</dd></div>
+      <div><dt>Combustible</dt><dd>{{ dinero(ruta.costo_combustible) }}</dd></div>
+      <div><dt>Peajes</dt><dd>{{ dinero(ruta.costo_peajes) }}</dd></div>
+    </dl>
+    <div class="barra-dato">
+      <div class="rotulo small"><span>Carga: {{ numero(ruta.carga_total) }} de {{ numero(capacidad) }} kg</span><b class="{{ 'negativo' if pct > 100 }}">{{ pct }} % lleno</b></div>
+      <div class="pista fina"><span style="width: {{ [pct, 100] | min }}%"></span></div>
+      {% if pct > 100 %}<div class="small negativo mt-1">Supera la capacidad efectiva del vehículo.</div>{% endif %}
+    </div>
+  </div>
+  <ol class="recorrido">
+    {% for p in ruta.paradas %}
+    {% if p.nodo == 'Planta' %}
+    <li class="planta">
+      <span class="paso"><i class="bi bi-building-fill"></i></span>
+      <div><div class="nombre">{{ 'Sale de la planta' if loop.first else 'Regresa a la planta' }}</div><div class="detalle">{{ p.ciudad | trim | title }}</div></div>
+      <span></span>
+    </li>
+    {% else %}
+    <li>
+      <span class="paso">{{ loop.index0 }}</span>
+      <div><div class="nombre">{{ p.nombre }}</div><div class="detalle">{{ p.ciudad | trim | title }}</div></div>
+      <span class="kg">{{ numero(p.demanda) }} kg</span>
+    </li>
+    {% endif %}
+    {% endfor %}
+  </ol>
+</div>
+{% endmacro %}
+
+{# Aviso si OSRM no respondió y se usó la fórmula como respaldo #}
+{% macro aviso_osrm(rutas) %}
+{% if version.clave == 'osrm' and (rutas | rejectattr('geometria') | list) %}
+<div class="nota nota-alerta mb-3" role="alert">
+  <strong>OSRM no respondió para todas las rutas.</strong>
+  Parte de las distancias puede estar calculada con Haversine + 30 %. Revisa tu conexión a internet y vuelve a calcular antes de usar estos datos como distancias por carretera.
+</div>
+{% endif %}
+{% endmacro %}

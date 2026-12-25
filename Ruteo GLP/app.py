@@ -20,6 +20,27 @@ app = Flask(__name__)
 app.secret_key = 'vrp-glp-tesis'
 CAPACIDAD_MAXIMA_NUEVA_RUTA = 15300
 
+# ── Identidad de esta versión (solo presentación) ────────────
+# Cookie propia: así los avisos de una versión no aparecen en la otra.
+app.config['SESSION_COOKIE_NAME'] = 'ruteo_glp_formula'
+VERSION = {
+    'clave': 'formula',
+    'nombre': 'Fórmula',
+    'letra': 'F',
+    'color': 'c9440a',
+    'metodo': 'Distancias con Haversine + 30 %',
+    'explicacion': 'Los kilómetros se estiman con las coordenadas de cada punto: distancia en línea recta '
+                   'más un factor de ajuste del 30 % que la aproxima al recorrido por carretera. '
+                   'Los mismos datos dan siempre el mismo resultado.',
+    'otra': 'Google Maps (OSRM)',
+    'otra_url': 'http://127.0.0.1:5001',
+}
+
+
+@app.context_processor
+def _datos_version():
+    return {'version': VERSION}
+
 # ── Estado global (app de un solo usuario) ───────────────────
 _estado = {
     'pedidos':    None,

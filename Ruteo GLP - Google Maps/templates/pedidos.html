@@ -3,21 +3,21 @@
   Universidad del Valle, Ingeniería Industrial, Palmira. Se prohíbe su reproducción, distribución o uso comercial sin autorización de las autoras.
 #}
 {% extends 'base.html' %}
-{% block title %}Pedidos — Ruteo GLP · Google Maps{% endblock %}
+{% block title %}Pedidos{% endblock %}
 
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
-    <h4 class="mb-0">Pedidos del día</h4>
+    <h1 class="titulo-pagina">Pedidos del día</h1>
     <small class="text-muted">{{ pedidos | length }} pedido(s) &nbsp;·&nbsp;
-      {{ pedidos | sum(attribute='demanda') | int }} kg totales</small>
+      {{ '{:,}'.format(demanda_total) | replace(',', '.') }} kg totales</small>
   </div>
   <div class="d-flex gap-2">
     <form method="post" action="{{ url_for('pedidos_resetear') }}"
           onsubmit="return confirm('¿Restaurar los pedidos originales? Se perderán los cambios.')">
       <button class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-counterclockwise me-1"></i>Resetear
+        <i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar pedidos
       </button>
     </form>
     <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalAgregar">
@@ -54,9 +54,9 @@
 
 <!-- ── Tabla de pedidos ─────────────────────────────────────── -->
 <div class="card">
-  <div class="card-body p-0">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-dark">
+  <div class="card-body p-0 table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
         <tr>
           <th style="width:2rem">#</th>
           <th>Nombre</th>
@@ -71,11 +71,11 @@
         <tr>
           <td class="text-muted">{{ loop.index }}</td>
           <td class="fw-semibold">{{ p.nombre }}</td>
-          <td><span class="badge bg-secondary">{{ p.id_cliente }}</span></td>
+          <td><span class="codigo">{{ p.id_cliente }}</span></td>
           <td>{{ p.ciudad }}</td>
-          <td class="text-end">{{ p.demanda }}</td>
+          <td class="text-end num">{{ '{:,}'.format(p.demanda) | replace(',', '.') }}</td>
           <td class="text-center">
-            <button class="btn btn-outline-primary btn-sm py-0 px-1"
+            <button class="btn btn-outline-secondary btn-sm"
                     title="Editar"
                     data-bs-toggle="modal"
                     data-bs-target="#modalEditar{{ loop.index0 }}">
@@ -85,7 +85,7 @@
                   action="{{ url_for('pedidos_eliminar', idx=loop.index0) }}"
                   class="d-inline"
                   onsubmit="return confirm('¿Eliminar «{{ p.nombre }}»?')">
-              <button class="btn btn-outline-danger btn-sm py-0 px-1" title="Eliminar">
+              <button class="btn btn-outline-danger btn-sm" title="Eliminar">
                 <i class="bi bi-trash"></i>
               </button>
             </form>
@@ -164,7 +164,7 @@
                      name="lon" value="{{ p.lon }}" readonly>
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-semibold text-primary">Demanda (kg)</label>
+              <label class="form-label fw-semibold">Demanda (kg)</label>
               <input type="number" class="form-control fw-semibold"
                      name="demanda" value="{{ p.demanda }}" min="1" required>
             </div>
@@ -238,7 +238,7 @@
               <input type="text" class="form-control ac-lon" id="lon-new" name="lon" readonly>
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-semibold text-primary">Demanda (kg) <span class="text-danger">*</span></label>
+              <label class="form-label fw-semibold">Demanda (kg) <span class="text-danger">*</span></label>
               <input type="number" class="form-control fw-semibold"
                      name="demanda" id="demanda-new" min="1" required
                      placeholder="Ej: 500">

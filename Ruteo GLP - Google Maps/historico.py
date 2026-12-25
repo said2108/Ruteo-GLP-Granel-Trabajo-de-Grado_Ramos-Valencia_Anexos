@@ -15,6 +15,7 @@ from solver import resolver_vrp, _osrm_route
 EXCEL_PATH = Path(__file__).with_name('Datos.xlsm')
 REPORTE_SHEET = 'Reporte diario'
 DISTANCE_FACTOR = 1.3
+ESTADO_NO_CABE = 'No cabe'
 
 MESES = {
     1: 'enero',
@@ -91,7 +92,8 @@ def pedidos_por_fecha(fecha_texto):
 def comparar_fecha(fecha_texto, parametros):
     pedidos = pedidos_por_fecha(fecha_texto)
     empirico = reconstruir_escenario_empirico(pedidos, parametros)
-    optimizado = resolver_vrp(pedidos, parametros) if pedidos else _resultado_vacio()
+    no_cabe = empirico['estado'] == ESTADO_NO_CABE  # tampoco habría solución para el modelo
+    optimizado = resolver_vrp(pedidos, parametros) if pedidos and not no_cabe else _resultado_vacio()
     resumen = _resumen_comparativo(empirico, optimizado, parametros)
 
     return {
@@ -101,34 +103,20 @@ def comparar_fecha(fecha_texto, parametros):
         'empirico': empirico,
         'optimizado': optimizado,
         'resumen': resumen,
-        'ahorro': _calcular_ahorro(empirico, optimizado),
+        'ahorro': None if no_cabe else _calcular_ahorro(empirico, optimizado),
     }
 
 
 def reconstruir_escenario_empirico(pedidos, parametros):
     vehiculos = parametros['vehiculos']
-    rutas = {v['id']: _ruta_vacia() for v in vehiculos}
-    vehiculo_idx = 0
-
-    for pedido in pedidos:
-        while vehiculo_idx < len(vehiculos):
-            vehiculo = vehiculos[vehiculo_idx]
-            ruta = rutas[vehiculo['id']]
-            if ruta['carga_total'] + pedido['demanda'] <= vehiculo['capacidad'] or not ruta['paradas']:
-                ruta['paradas'].append(pedido)
-                ruta['carga_total'] += pedido['demanda']
-                break
-            vehiculo_idx += 1
-
-        if vehiculo_idx >= len(vehiculos):
-            vehiculo = vehiculos[-1]
-            rutas[vehiculo['id']]['paradas'].append(pedido)
-            rutas[vehiculo['id']]['carga_total'] += pedido['demanda']
+    asignacion = _repartir_pedidos(pedidos, vehiculos)
+    if asignacion is None:
+        return {**_resultado_vacio(), 'estado': ESTADO_NO_CABE, 'distancia_km': 0}
 
     rutas = {
-        vid: _calcular_metricas_ruta(vid, ruta['paradas'], ruta['carga_total'], parametros)
-        for vid, ruta in rutas.items()
-        if ruta['paradas']
+        vid: _calcular_metricas_ruta(vid, asignados, _carga(asignados), parametros)
+        for vid, asignados in asignacion.items()
+        if asignados
     }
 
     return {
@@ -139,6 +127,71 @@ def reconstruir_escenario_empirico(pedidos, parametros):
         'costo_total': round(sum(r['costo_total'] for r in rutas.values()), 2),
         'distancia_km': round(sum(r['distancia_km'] for r in rutas.values()), 2),
     }
+
+
+# ── Reparto estimado de la Empresa ───────────────────────────
+# Las tres reglas conservan el orden del reporte dentro de cada vehículo.
+# Las reglas 2 y 3 solo se usan si la anterior supera alguna capacidad.
+def _repartir_pedidos(pedidos, vehiculos):
+    asignacion = _reparto_consecutivo(pedidos, vehiculos)
+    if all(_carga(asignacion[v['id']]) <= v['capacidad'] for v in vehiculos):
+        return asignacion
+    return _reparto_primero_que_quepa(pedidos, vehiculos) or _reparto_combinado(pedidos, vehiculos)
+
+
+def _reparto_consecutivo(pedidos, vehiculos):
+    """Regla 1: llena el grande y, desde el primer pedido que no cabe, sigue con el pequeño."""
+    asignacion = {v['id']: [] for v in vehiculos}
+    idx = 0
+    for pedido in pedidos:
+        while idx < len(vehiculos):
+            asignados = asignacion[vehiculos[idx]['id']]
+            if not asignados or _carga(asignados) + pedido['demanda'] <= vehiculos[idx]['capacidad']:
+                break
+            idx += 1
+        asignacion[vehiculos[min(idx, len(vehiculos) - 1)]['id']].append(pedido)
+    return asignacion
+
+
+def _reparto_primero_que_quepa(pedidos, vehiculos):
+    """Regla 2: cada pedido va al grande si cabe; si no, al pequeño. None si alguno queda por fuera."""
+    asignacion = {v['id']: [] for v in vehiculos}
+    for pedido in pedidos:
+        for v in vehiculos:
+            if _carga(asignacion[v['id']]) + pedido['demanda'] <= v['capacidad']:
+                asignacion[v['id']].append(pedido)
+                break
+        else:
+            return None
+    return asignacion
+
+
+def _reparto_combinado(pedidos, vehiculos):
+    """Regla 3: busca una combinación en la que todos quepan, con preferencia por el grande. None si no existe."""
+    descartados = set()
+
+    def buscar(i, cargas):
+        if i == len(pedidos):
+            return []
+        if (i, cargas) in descartados:
+            return None
+        for k, v in enumerate(vehiculos):
+            nueva = cargas[k] + pedidos[i]['demanda']
+            if nueva <= v['capacidad']:
+                resto = buscar(i + 1, cargas[:k] + (nueva,) + cargas[k + 1:])
+                if resto is not None:
+                    return [v['id']] + resto
+        descartados.add((i, cargas))
+        return None
+
+    elegidos = buscar(0, (0,) * len(vehiculos))
+    if elegidos is None:
+        return None
+    return {v['id']: [p for p, vid in zip(pedidos, elegidos) if vid == v['id']] for v in vehiculos}
+
+
+def _carga(pedidos):
+    return sum(p['demanda'] for p in pedidos)
 
 
 def _calcular_metricas_ruta(vehiculo_id, pedidos, carga_total, parametros):

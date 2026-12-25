@@ -1,0 +1,118 @@
+<!-- ── Datepicker ────────────────────────────────────────────────── -->
+<script>
+const FECHAS_DISPONIBLES = {{ fechas_json | safe }};
+const fechasSet = new Set(FECHAS_DISPONIBLES.map(function(f) { return f.valor; }));
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+var dp = {
+  year: 2023,
+  month: 0,
+  selected: '{{ fecha_seleccionada or "" }}'
+};
+
+var dpInput = document.getElementById('fechaInput');
+var dpPopup = document.getElementById('datepickerPopup');
+var dpToggle = document.getElementById('calendarToggle');
+var dpTitle = document.getElementById('dpTitle');
+var dpGrid = document.getElementById('dpGrid');
+var dpPrev = document.getElementById('prevMonth');
+var dpNext = document.getElementById('nextMonth');
+
+function dpRender() {
+  var y = dp.year, m = dp.month;
+  dpTitle.textContent = MESES[m] + ' ' + y;
+
+  var firstDay = new Date(y, m, 1).getDay();
+  var daysInMonth = new Date(y, m + 1, 0).getDate();
+  var hoy = new Date();
+  var hoyStr = hoy.getFullYear() + '-' + String(hoy.getMonth()+1).padStart(2,'0') + '-' + String(hoy.getDate()).padStart(2,'0');
+
+  var html = '';
+  for (var i = 0; i < firstDay; i++) {
+    html += '<div class="dp-day dp-empty"></div>';
+  }
+  for (var d = 1; d <= daysInMonth; d++) {
+    var dateStr = y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    var classes = ['dp-day'];
+    if (fechasSet.has(dateStr)) {
+      classes.push('dp-available');
+    } else {
+      classes.push('dp-disabled');
+    }
+    if (dateStr === dp.selected) {
+      classes.push('dp-selected');
+    }
+    if (dateStr === hoyStr) {
+      classes.push('dp-today');
+    }
+    html += '<div class="' + classes.join(' ') + '" data-date="' + dateStr + '">' + d + '</div>';
+  }
+  dpGrid.innerHTML = html;
+
+  dpPrev.disabled = (y === 2023 && m === 0);
+  dpNext.disabled = (y === 2024 && m === 11);
+
+  dpGrid.querySelectorAll('.dp-day.dp-available').forEach(function(el) {
+    el.addEventListener('click', function() {
+      dp.selected = el.dataset.date;
+      dpInput.value = el.dataset.date;
+      dpPopup.classList.add('d-none');
+      dpRender();
+    });
+  });
+}
+
+function dpOpen() {
+  var val = dpInput.value;
+  if (val) {
+    var parts = val.split('-');
+    if (parts.length === 3) {
+      var py = parseInt(parts[0], 10);
+      var pm = parseInt(parts[1], 10) - 1;
+      if (py >= 2023 && py <= 2024 && pm >= 0 && pm <= 11) {
+        dp.year = py;
+        dp.month = pm;
+        dp.selected = val;
+      }
+    }
+  }
+  dpRender();
+  dpPopup.classList.remove('d-none');
+}
+
+function dpClose() {
+  dpPopup.classList.add('d-none');
+}
+
+function dpToggleFn(e) {
+  e.stopPropagation();
+  if (dpPopup.classList.contains('d-none')) {
+    dpOpen();
+  } else {
+    dpClose();
+  }
+}
+
+dpToggle.addEventListener('click', dpToggleFn);
+dpInput.addEventListener('click', dpToggleFn);
+
+dpPrev.addEventListener('click', function() {
+  if (dp.month === 0) { dp.year--; dp.month = 11; }
+  else { dp.month--; }
+  dpRender();
+});
+
+dpNext.addEventListener('click', function() {
+  if (dp.month === 11) { dp.year++; dp.month = 0; }
+  else { dp.month++; }
+  dpRender();
+});
+
+document.addEventListener('click', function(e) {
+  if (dpPopup.classList.contains('d-none')) return;
+  var wrapper = document.getElementById('fechaWrapper');
+  if (wrapper && !wrapper.contains(e.target)) {
+    dpClose();
+  }
+});
+</script>

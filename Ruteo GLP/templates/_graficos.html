@@ -1,0 +1,66 @@
+{#
+  © 2026 Valentina Ramos Muñoz y Sofía Valentina Valencia López. Todos los derechos reservados.
+  Universidad del Valle, Ingeniería Industrial, Palmira. Se prohíbe su reproducción, distribución o uso comercial sin autorización de las autoras.
+#}
+{% from '_macros.html' import numero, decimal, dinero %}
+
+{# Dona de dos partes. "pct" es la parte resaltada (0 a 100). #}
+{% macro dona(pct, color, color_resto, texto, rotulo, resto) %}
+<svg class="dona" viewBox="0 0 200 200" role="img" aria-label="{{ rotulo }}: {{ decimal(pct) }} %. {{ resto }}: {{ decimal(100 - pct) }} %.">
+  <g fill="none" stroke-width="30" transform="rotate(-90 100 100)">
+    <circle cx="100" cy="100" r="80" stroke="{{ color_resto }}"><title>{{ resto }}: {{ decimal(100 - pct) }} %</title></circle>
+    {% if pct > 0 %}
+    <circle cx="100" cy="100" r="80" stroke="#fff" stroke-width="31" pathLength="100" stroke-dasharray="{{ [pct + 0.8, 100] | min }} 100" stroke-dashoffset="0.4"/>
+    <circle cx="100" cy="100" r="80" stroke="{{ color }}" pathLength="100" stroke-dasharray="{{ [pct, 100] | min }} 100"><title>{{ rotulo }}: {{ decimal(pct) }} %</title></circle>
+    {% endif %}
+  </g>
+  <text x="100" y="104" text-anchor="middle" class="dona-cifra">{{ decimal(pct) }} %</text>
+  <text x="100" y="126" text-anchor="middle" class="dona-texto">{{ texto }}</text>
+</svg>
+{% endmacro %}
+
+{# Barra dividida en combustible y peajes, a escala de "maximo" #}
+{% macro barra_costo(rotulo, comb, peajes, maximo) %}
+{% set total = comb + peajes %}
+<div class="barra-dato">
+  <div class="rotulo"><span>{{ rotulo }}</span><b>{{ dinero(total) }}</b></div>
+  <div class="apilada">
+    {% if maximo %}
+    <span title="Combustible: {{ dinero(comb) }}" style="width: {{ (comb / maximo * 100) | round(2) }}%; --color: var(--combustible)"></span>
+    {% if peajes %}<span title="Peajes: {{ dinero(peajes) }}" style="width: {{ (peajes / maximo * 100) | round(2) }}%; --color: var(--peajes)"></span>{% endif %}
+    {% endif %}
+  </div>
+  <div class="text-muted small mt-1">Combustible {{ dinero(comb) }} · Peajes {{ dinero(peajes) }}</div>
+</div>
+{% endmacro %}
+
+{% macro leyenda_costo() %}
+<div class="leyenda">
+  <span><i class="punto" style="--color: var(--combustible)"></i>Combustible</span>
+  <span><i class="punto" style="--color: var(--peajes)"></i>Peajes</span>
+</div>
+{% endmacro %}
+
+{# Camión cisterna que se llena según la carga #}
+{% macro cisterna(id, rotulo, carga, capacidad, color) %}
+{% set pct = (carga / capacidad * 100) | round | int if capacidad else 0 %}
+<div class="cisterna {{ 'quieta' if not carga }}">
+  <div class="fw-semibold">{{ rotulo }}</div>
+  <svg viewBox="0 0 260 104" role="img" aria-label="{{ rotulo }}: {{ 'no sale' if not carga else pct ~ ' % de la capacidad' }}">
+    <defs><clipPath id="tanque-{{ id }}"><rect x="6" y="10" width="182" height="62" rx="29"/></clipPath></defs>
+    <rect x="6" y="10" width="182" height="62" rx="29" class="tanque"/>
+    <g clip-path="url(#tanque-{{ id }})"><rect x="6" y="10" width="{{ (182 * ([pct, 100] | min) / 100) | round(1) }}" height="62" style="fill: {{ color }}"/></g>
+    <rect x="6" y="10" width="182" height="62" rx="29" class="contorno"/>
+    <path d="M198 30h26c4 0 7 2 9 5l14 20c2 2 2 4 2 7v14h-51z" class="cabina"/>
+    <path d="M208 38h14c2 0 4 1 5 3l9 13h-28z" fill="#fff"/>
+    <rect x="16" y="76" width="233" height="6" class="cabina"/>
+    <g class="rueda"><circle cx="46" cy="87" r="11"/><circle cx="74" cy="87" r="11"/><circle cx="219" cy="87" r="11"/></g>
+  </svg>
+  {% if carga %}
+  <div><strong class="{{ 'negativo' if pct > 100 }}">{{ pct }} % lleno</strong> <span class="text-muted small">{{ numero(carga) }} kg</span></div>
+  {% if pct > 100 %}<div class="small negativo">Supera la capacidad</div>{% endif %}
+  {% else %}
+  <div><strong>No sale</strong> <span class="text-muted small">este día no se necesita</span></div>
+  {% endif %}
+</div>
+{% endmacro %}

@@ -20,6 +20,27 @@ app = Flask(__name__)
 app.secret_key = 'vrp-glp-tesis'
 CAPACIDAD_MAXIMA_NUEVA_RUTA = 15300
 
+# ── Identidad de esta versión (solo presentación) ────────────
+# Cookie propia: así los avisos de una versión no aparecen en la otra.
+app.config['SESSION_COOKIE_NAME'] = 'ruteo_glp_osrm'
+VERSION = {
+    'clave': 'osrm',
+    'nombre': 'Google Maps',
+    'letra': 'M',
+    'color': '0b7a75',
+    'metodo': 'Distancias por carretera con OSRM',
+    'explicacion': 'Los kilómetros y el trazado se consultan en línea al servicio OSRM, que usa las vías de '
+                   'OpenStreetMap. Sirve para contrastar la estimación de la fórmula con el recorrido por '
+                   'carretera. Necesita conexión a internet.',
+    'otra': 'Fórmula (Haversine + 30 %)',
+    'otra_url': 'http://127.0.0.1:5000',
+}
+
+
+@app.context_processor
+def _datos_version():
+    return {'version': VERSION}
+
 # ── Estado global (app de un solo usuario) ───────────────────
 _estado = {
     'pedidos':    None,

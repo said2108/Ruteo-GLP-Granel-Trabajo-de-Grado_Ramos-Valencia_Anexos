@@ -3,13 +3,13 @@
   Universidad del Valle, Ingeniería Industrial, Palmira. Se prohíbe su reproducción, distribución o uso comercial sin autorización de las autoras.
 #}
 {% extends 'base.html' %}
-{% block title %}Parámetros — Ruteo GLP · Fórmula{% endblock %}
+{% block title %}Parámetros{% endblock %}
 
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
-    <h4 class="mb-0">Parámetros</h4>
+    <h1 class="titulo-pagina">Parámetros</h1>
     <small class="text-muted">Configuración de la planta y costos operativos</small>
   </div>
 </div>
@@ -20,7 +20,7 @@
   <!-- ── Planta ─────────────────────────────────────────────── -->
   <div class="col-md-6">
     <div class="card h-100">
-      <div class="card-header bg-dark text-white d-flex align-items-center gap-2">
+      <div class="card-header d-flex align-items-center gap-2">
         <i class="bi bi-geo-alt-fill"></i>
         <span class="fw-semibold">Planta de despacho</span>
       </div>
@@ -56,7 +56,7 @@
   <!-- ── Combustible ───────────────────────────────────────── -->
   <div class="col-md-6">
     <div class="card h-100">
-      <div class="card-header bg-dark text-white d-flex align-items-center gap-2">
+      <div class="card-header d-flex align-items-center gap-2">
         <i class="bi bi-fuel-pump-fill"></i>
         <span class="fw-semibold">Combustible</span>
       </div>
@@ -89,20 +89,20 @@
   <div class="col-md-6">
     <div class="card h-100">
       <div class="card-header d-flex align-items-center gap-2
-                  {{ 'bg-primary' if loop.index == 1 else 'bg-warning' }} text-white">
+                  ">
         <i class="bi bi-truck-front-fill"></i>
         <span class="fw-semibold">Vehículo {{ v.id }}
           {{ '— Grande' if loop.index == 1 else '— Pequeño' }}
         </span>
-        <span class="badge bg-white
-                     {{ 'text-primary' if loop.index == 1 else 'text-warning' }}
+        <span class="small text-muted
+                     
                      ms-auto">Solo lectura</span>
       </div>
       <div class="card-body">
         <div class="row g-3">
           <div class="col-6">
             <label class="form-label text-muted small mb-1">Capacidad</label>
-            <div class="fs-5 fw-bold">{{ '{:,}'.format(v.capacidad) }} kg</div>
+            <div class="fs-5 fw-bold">{{ '{:,}'.format(v.capacidad) | replace(',', '.') }} kg</div>
           </div>
           <div class="col-6">
             <label class="form-label text-muted small mb-1">Consumo</label>
@@ -110,12 +110,12 @@
           </div>
           <div class="col-6">
             <label class="form-label text-muted small mb-1">Costo peaje</label>
-            <div class="fs-5 fw-bold">${{ '{:,}'.format(v.costo_peaje) }}</div>
+            <div class="fs-5 fw-bold">${{ '{:,}'.format(v.costo_peaje) | replace(',', '.') }}</div>
           </div>
           <div class="col-6">
             <label class="form-label text-muted small mb-1">Costo/km est.</label>
             {% set costo_km = (v.consumo * params.costo_galon) | round(0) | int %}
-            <div class="fs-5 fw-bold">${{ '{:,}'.format(costo_km) }}</div>
+            <div class="fs-5 fw-bold">${{ '{:,}'.format(costo_km) | replace(',', '.') }}</div>
           </div>
         </div>
       </div>
